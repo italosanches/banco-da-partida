@@ -232,7 +232,7 @@
         <label for="roomCodeInput">Código da sala</label>
         <input id="roomCodeInput" class="code-input" type="text" maxlength="6" autocomplete="off"
                autocapitalize="characters" placeholder="ABC123" required>
-        <div class="hint">Peça o código para quem criou a sala. O aparelho do banco precisa estar com a sala aberta.</div>
+        <div class="hint" id="joinHint">Peça o código para quem criou a sala. O aparelho do banco precisa estar com a sala aberta.</div>
 
         <button class="btn" id="joinBtn" type="submit">Entrar na partida</button>
       </form>
@@ -1124,7 +1124,7 @@ function inviteUrl(){
   return `${base}?sala=${room.code}`;
 }
 function inviteText(){
-  return `Entra na nossa partida do Banco Imobiliário! Abre o link, toca em "Entrar na sala" e usa o código ${room.code}: ${inviteUrl()}`;
+  return `Entra na nossa partida do Banco Imobiliário! É só abrir o link que você já cai na sala ${room.code}: ${inviteUrl()}`;
 }
 function leaveRoom(){
   leaving = true;
@@ -1267,11 +1267,27 @@ window.addEventListener("beforeunload", saveHostRoom);
   $("hostName").value = savedName;
   $("guestName").value = savedName;
   const codeFromLink = new URLSearchParams(location.search).get("sala");
-  if(codeFromLink){
-    $("roomCodeInput").value = codeFromLink.trim().toUpperCase().slice(0, 6);
-    showHomeTab("join");
-  }
   refreshResumeCard();
+  if(codeFromLink){
+    const code = codeFromLink.trim().toUpperCase().slice(0, 6);
+    $("roomCodeInput").value = code;
+    showHomeTab("join");
+    // Quem criou a sala abrindo o próprio convite não entra como jogador:
+    // nesse aparelho, o caminho é retomar a sala como banco.
+    const savedHost = loadSavedHostRoom();
+    if(savedHost && savedHost.code === code){
+      showHomeTab("create");
+    }else if(code.length === 6 && savedName){
+      // Link de convite + nome já conhecido neste aparelho: entra direto,
+      // sem precisar tocar em nada.
+      $("joinHint").textContent = `Entrando na sala ${code} como ${savedName}…`;
+      setTimeout(() => $("joinForm").requestSubmit(), 350);
+    }else if(code.length === 6){
+      // Primeira vez neste aparelho: só falta o nome.
+      $("joinHint").textContent = `Você foi convidado para a sala ${code}. Coloca seu nome e toca em "Entrar na partida" — da próxima vez, o link já entra direto.`;
+      setTimeout(() => $("guestName").focus(), 350);
+    }
+  }
 })();
 </script>
 </body>
